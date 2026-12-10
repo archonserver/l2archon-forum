@@ -458,7 +458,25 @@
   </div>
 </div>
 
-  
+  <div class="modal-bg hidden" id="profileModal">
+  <div class="modal-box">
+    <div class="block-header"><span>Edit Profile</span></div>
+    <div class="form-box">
+      <div id="profMsg" class="hidden" style="font-size:12px; margin-bottom:10px;"></div>
+      <div class="form-group">
+        <label>In-Game Name / Username</label>
+        <input type="text" id="profUsername" class="form-control" />
+      </div>
+      <div class="form-group">
+        <label>New Password (leave empty to keep current)</label>
+        <input type="password" id="profPass" class="form-control" placeholder="Minimum 6 characters" />
+      </div>
+      <button class="btn btn-gold" id="saveProfileBtn">Save Changes</button>
+      <button class="btn" id="closeProfileBtn">Close</button>
+    </div>
+  </div>
+</div>
+
 
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -466,7 +484,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
-  const ADMIN_EMAIL = "l2allstars@hotmail.com";
+  const ADMIN_EMAIL = "l2archonmembers@hotmail.com";
   const firebaseConfig = {
     apiKey: "AIzaSyC0G-LLoQWnHcngJ-ObqYqdxuQGnhVhYI0",
     authDomain: "l2archon-forum.firebaseapp." + "com",
@@ -522,6 +540,19 @@
     document.getElementById("authModal").classList.remove("hidden");
   }
   document.getElementById("closeAuthBtn").onclick = () => document.getElementById("authModal").classList.add("hidden");
+      if (user) {
+      const name = user.displayName || user.email.split("@")[0];
+      const badge = isAdmin() ? '<span class="badge">ADMIN</span>' : '';
+      bar.innerHTML = badge + '<span style="color:var(--gold-bright);font-size:12px;">Welcome, <b>' + esc(name) + '</b></span><button class="btn" id="btnProfile">Profile</button><button class="btn" id="btnLogout">Logout</button>';
+      document.getElementById("btnLogout").onclick = () => auth.signOut();
+      document.getElementById("btnProfile").onclick = () => {
+        document.getElementById("profUsername").value = user.displayName || "";
+        document.getElementById("profPass").value = "";
+        document.getElementById("profMsg").classList.add("hidden");
+        document.getElementById("profileModal").classList.remove("hidden");
+      };
+    }
+
 
   document.getElementById("submitAuthBtn").onclick = async () => {
     const email = document.getElementById("authEmail").value.trim();
