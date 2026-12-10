@@ -90,7 +90,10 @@
     <button class="btn btn-gold" id="authSubmitBtn">Submit</button> <button class="btn" id="closeModalBtn">Close</button>
   </div>
 </div>
+
+
 <script type="module">
+  const ADMIN_EMAIL = "l2allstars@hotmail." + "com";
   const CDN = "https://www.gstatic." + "com/firebasejs/11.0.2/";
   const { initializeApp } = await import(CDN + "firebase-app.js");
   const { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } = await import(CDN + "firebase-auth.js");
@@ -106,19 +109,24 @@
   });
   const auth = getAuth(app), db = getFirestore(app);
   let currentUser = null, currentCategory = "ALL", currentThreadId = null, isRegister = false;
+  const isAdmin = () => currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL;
   const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 
   onAuthStateChanged(auth, u => {
     currentUser = u;
     const bar = document.getElementById("authBar");
     if (u) {
-      bar.innerHTML = `<span style="color:var(--gold)">Welcome, <b>${esc(u.displayName || u.email.split("@")[0])}</b></span><button class="btn" id="outBtn">Logout</button>`;
+      const tag = isAdmin() ? `<span class="badge" style="margin-right:6px;">ADMIN</span>` : "";
+      bar.innerHTML = `${tag}<span style="color:var(--gold)">Welcome, <b>${esc(u.displayName || u.email.split("@")[0])}</b></span><button class="btn" id="outBtn">Logout</button>`;
       document.getElementById("outBtn").onclick = () => signOut(auth);
     } else {
       bar.innerHTML = `<button class="btn" id="inBtn">Login</button><button class="btn btn-gold" id="regBtn">Register</button>`;
       document.getElementById("inBtn").onclick = () => openAuth(false);
       document.getElementById("regBtn").onclick = () => openAuth(true);
     }
+    const sel = document.getElementById("topicCategory");
+    const annOpt = sel.querySelector('option[value="Announcements"]');
+    if (annOpt) annOpt.style.display = isAdmin() ? "block" : "none";
   });
 
   function openAuth(reg) {
@@ -150,14 +158,23 @@
     show("board"); loadThreads();
   });
   document.getElementById("homeBtn").onclick = () => { show("board"); loadThreads(); };
-  document.getElementById("newTopicBtn").onclick = () => currentUser ? show("new") : openAuth(false);
+  document.getElementById("newTopicBtn").onclick = () => {
+    if (!currentUser) return openAuth(false);
+    const sel = document.getElementById("topicCategory");
+    if (currentCategory === "Announcements" && !isAdmin()) sel.value = "General";
+    else if (currentCategory !== "ALL") sel.value = currentCategory;
+    show("new");
+  };
   document.getElementById("cancelTopicBtn").onclick = () => show("board");
   document.getElementById("backToBoardBtn").onclick = () => { show("board"); loadThreads(); };
 
   document.getElementById("submitTopicBtn").onclick = async () => {
+    const category = document.getElementById("topicCategory").value;
+    if (category === "Announcements" && !isAdmin()) return alert("Only Admin can post in Announcements!");
     const title = document.getElementById("topicTitle").value.trim(), content = document.getElementById("topicContent").value.trim();
     if (!title || !content) return alert("Fill title and message");
-    await addDoc(collection(db, "threads"), { category: document.getElementById("topicCategory").value, title, content, author: currentUser.displayName || currentUser.email.split("@")[0], authorUid: currentUser.uid, createdAt: serverTimestamp() });
+    const authorName = (isAdmin() ? "[ADMIN] " : "") + (currentUser.displayName || currentUser.email.split("@")[0]);
+    await addDoc(collection(db, "threads"), { category, title, content, author: authorName, authorUid: currentUser.uid, createdAt: serverTimestamp() });
     document.getElementById("topicTitle").value = ""; document.getElementById("topicContent").value = "";
     show("board"); loadThreads();
   };
@@ -183,8 +200,8 @@
     document.getElementById("viewCat").textContent = d.category; document.getElementById("viewTitle").textContent = d.title;
     document.getElementById("viewMeta").textContent = "By " + d.author; document.getElementById("viewContent").textContent = d.content;
     const del = document.getElementById("deleteTopicBtn");
-    del.classList.toggle("hidden", !(currentUser && currentUser.uid === d.authorUid));
-    del.onclick = async () => { if (confirm("Delete?")) { await deleteDoc(doc(db, "threads", id)); show("board"); loadThreads(); } };
+    del.classList.toggle("hidden", !(currentUser && (currentUser.uid === d.authorUid || isAdmin())));
+    del.onclick = async () => { if (confirm("Delete topic?")) { await deleteDoc(doc(db, "threads", id)); show("board"); loadThreads(); } };
     loadReplies(id);
   }
 
@@ -194,7 +211,9 @@
     list.innerHTML = snap.empty ? "<p style='color:var(--text-muted)'>No replies yet.</p>" : "";
     snap.forEach(r => {
       const d = r.data(), div = document.createElement("div"); div.className = "reply-card";
-      div.innerHTML = `<b style="color:var(--gold)">${esc(d.author)}</b><div style="white-space:pre-wrap;margin-top:4px">${esc(d.content)}</div>`;
+      const canDel = currentUser && (currentUser.uid === d.authorUid || isAdmin());
+      div.innerHTML = `<div style="display:flex;justify-content:space-between;"><b style="color:var(--gold)">${esc(d.author)}</b>${canDel ? `<button class="btn btn-danger" style="padding:2px 8px;font-size:0.75rem;" data-rid="${r.id}">Delete</button>` : ""}</div><div style="white-space:pre-wrap;margin-top:4px">${esc(d.content)}</div>`;
+      if (canDel) div.querySelector("button").onclick = async () => { if (confirm("Delete reply?")) { await deleteDoc(doc(db, "threads", id, "replies", r.id)); loadReplies(id); } };
       list.appendChild(div);
     });
   }
@@ -202,10 +221,13 @@
   document.getElementById("submitReplyBtn").onclick = async () => {
     if (!currentUser) return openAuth(false);
     const content = document.getElementById("replyContent").value.trim(); if (!content) return;
-    await addDoc(collection(db, "threads", currentThreadId, "replies"), { content, author: currentUser.displayName || currentUser.email.split("@")[0], authorUid: currentUser.uid, createdAt: serverTimestamp() });
+    const authorName = (isAdmin() ? "[ADMIN] " : "") + (currentUser.displayName || currentUser.email.split("@")[0]);
+    await addDoc(collection(db, "threads", currentThreadId, "replies"), { content, author: authorName, authorUid: currentUser.uid, createdAt: serverTimestamp() });
     document.getElementById("replyContent").value = ""; loadReplies(currentThreadId);
   };
   loadThreads();
 </script>
 </body>
+</html>
+
 </html>
