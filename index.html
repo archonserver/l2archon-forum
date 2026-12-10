@@ -516,31 +516,7 @@
   }
 
   auth.onAuthStateChanged(user => {
-    currentUser = user;
-    const bar = document.getElementById("authBar");
     if (user) {
-      const name = user.displayName || user.email.split("@")[0];
-      const badge = isAdmin() ? '<span class="badge">ADMIN</span>' : '';
-      bar.innerHTML = badge + '<span style="color:var(--gold-bright);font-size:12px;">Welcome, <b>' + esc(name) + '</b></span><button class="btn" id="btnLogout">Logout</button>';
-      document.getElementById("btnLogout").onclick = () => auth.signOut();
-    } else {
-      bar.innerHTML = '<button class="btn" id="btnLogin">Login</button><button class="btn btn-gold" id="btnRegister">Register</button>';
-      document.getElementById("btnLogin").onclick = () => openModal(false);
-      document.getElementById("btnRegister").onclick = () => openModal(true);
-    }
-    const annOpt = document.querySelector('#topicCategory option[value="Announcements"]');
-    if (annOpt) annOpt.style.display = isAdmin() ? "block" : "none";
-  });
-
-  function openModal(isReg) {
-    registerMode = isReg;
-    document.getElementById("modalTitle").textContent = isReg ? "Register Account" : "Login";
-    document.getElementById("regUserGroup").classList.toggle("hidden", !isReg);
-    document.getElementById("authErrorMsg").classList.add("hidden");
-    document.getElementById("authModal").classList.remove("hidden");
-  }
-  document.getElementById("closeAuthBtn").onclick = () => document.getElementById("authModal").classList.add("hidden");
-      if (user) {
       const name = user.displayName || user.email.split("@")[0];
       const badge = isAdmin() ? '<span class="badge">ADMIN</span>' : '';
       bar.innerHTML = badge + '<span style="color:var(--gold-bright);font-size:12px;">Welcome, <b>' + esc(name) + '</b></span><button class="btn" id="btnProfile">Profile</button><button class="btn" id="btnLogout">Logout</button>';
@@ -552,6 +528,39 @@
         document.getElementById("profileModal").classList.remove("hidden");
       };
     }
+
+
+  function openModal(isReg) {
+    registerMode = isReg;
+    document.getElementById("modalTitle").textContent = isReg ? "Register Account" : "Login";
+    document.getElementById("regUserGroup").classList.toggle("hidden", !isReg);
+    document.getElementById("authErrorMsg").classList.add("hidden");
+    document.getElementById("authModal").classList.remove("hidden");
+  }
+  document.getElementById("closeAuthBtn").onclick = () => document.getElementById("authModal").classList.add("hidden");
+
+
+  document.getElementById("closeProfileBtn").onclick = () => document.getElementById("profileModal").classList.add("hidden");
+
+  document.getElementById("saveProfileBtn").onclick = async () => {
+    if (!currentUser) return;
+    const newName = document.getElementById("profUsername").value.trim();
+    const newPass = document.getElementById("profPass").value;
+    const msgBox = document.getElementById("profMsg");
+    msgBox.classList.add("hidden");
+    try {
+      if (newName) await currentUser.updateProfile({ displayName: newName });
+      if (newPass) await currentUser.updatePassword(newPass);
+      msgBox.style.color = "#8ce99a";
+      msgBox.textContent = "Profile updated successfully!";
+      msgBox.classList.remove("hidden");
+      setTimeout(() => location.reload(), 1000);
+    } catch (e) {
+      msgBox.style.color = "#ff7b7b";
+      msgBox.textContent = e.message;
+      msgBox.classList.remove("hidden");
+    }
+  };
 
 
   document.getElementById("submitAuthBtn").onclick = async () => {
