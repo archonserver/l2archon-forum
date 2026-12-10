@@ -484,8 +484,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
-  const ADMIN_EMAIL = "l2archonmembers@hotmail.com";
-  const firebaseConfig = {
+  const ADMIN_EMAIL = "l2allstars@hotmail.com";
+  const cfg = {
     apiKey: "AIzaSyC0G-LLoQWnHcngJ-ObqYqdxuQGnhVhYI0",
     authDomain: "l2archon-forum.firebaseapp." + "com",
     projectId: "l2archon-forum",
@@ -494,277 +494,176 @@
     appId: "1:931969485593:web:9b95e1427b18fbbfc91388"
   };
 
-
-  firebase.initializeApp(firebaseConfig);
+  firebase.initializeApp(cfg);
   const auth = firebase.auth();
   const db = firebase.firestore();
 
-  let currentUser = null;
-  let allThreads = [];
-  let activeCategory = "ALL";
-  let activeThreadId = null;
-  let registerMode = false;
+  let me = null, posts = new Array(), curCat = "ALL", curId = null, isReg = false;
+  const isAdmin = () => me && me.email && me.email.toLowerCase() === ADMIN_EMAIL;
+  const esc = s => { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
 
-  function isAdmin() {
-    return currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL;
-  }
-
-  function esc(str) {
-    const div = document.createElement("div");
-    div.textContent = str || "";
-    return div.innerHTML;
-  }
-
-  auth.onAuthStateChanged(user => {
-    if (user) {
-      const name = user.displayName || user.email.split("@")[0];
-      const badge = isAdmin() ? '<span class="badge">ADMIN</span>' : '';
-      bar.innerHTML = badge + '<span style="color:var(--gold-bright);font-size:12px;">Welcome, <b>' + esc(name) + '</b></span><button class="btn" id="btnProfile">Profile</button><button class="btn" id="btnLogout">Logout</button>';
+  auth.onAuthStateChanged(u => {
+    me = u;
+    const bar = document.getElementById("authBar");
+    if (u) {
+      const nm = u.displayName || u.email.split("@").at(0);
+      const tag = isAdmin() ? '<span class="badge">ADMIN</span>' : '';
+      bar.innerHTML = tag + '<span style="color:var(--gold-bright);font-size:12px;">Welcome, <b>' + esc(nm) + '</b></span><button class="btn" id="btnProfile">Profile</button><button class="btn" id="btnLogout">Logout</button>';
       document.getElementById("btnLogout").onclick = () => auth.signOut();
       document.getElementById("btnProfile").onclick = () => {
-        document.getElementById("profUsername").value = user.displayName || "";
+        document.getElementById("profUsername").value = u.displayName || "";
         document.getElementById("profPass").value = "";
         document.getElementById("profMsg").classList.add("hidden");
         document.getElementById("profileModal").classList.remove("hidden");
       };
+    } else {
+      bar.innerHTML = '<button class="btn" id="btnLogin">Login</button><button class="btn btn-gold" id="btnRegister">Register</button>';
+      document.getElementById("btnLogin").onclick = () => openAuth(false);
+      document.getElementById("btnRegister").onclick = () => openAuth(true);
     }
+    const opt = document.querySelector('#topicCategory option[value="Announcements"]');
+    if (opt) opt.style.display = isAdmin() ? "block" : "none";
+  });
 
-
-  function openModal(isReg) {
-    registerMode = isReg;
-    document.getElementById("modalTitle").textContent = isReg ? "Register Account" : "Login";
-    document.getElementById("regUserGroup").classList.toggle("hidden", !isReg);
+  function openAuth(r) {
+    isReg = r;
+    document.getElementById("modalTitle").textContent = r ? "Register" : "Login";
+    document.getElementById("regUserGroup").classList.toggle("hidden", !r);
     document.getElementById("authErrorMsg").classList.add("hidden");
     document.getElementById("authModal").classList.remove("hidden");
   }
   document.getElementById("closeAuthBtn").onclick = () => document.getElementById("authModal").classList.add("hidden");
 
+  document.getElementById("submitAuthBtn").onclick = async () => {
+    const em = document.getElementById("authEmail").value.trim(), pw = document.getElementById("authPass").value, un = document.getElementById("regUsername").value.trim();
+    const err = document.getElementById("authErrorMsg"); err.classList.add("hidden");
+    try {
+      if (isReg) {
+        if (!un) throw new Error("Enter username");
+        const c = await auth.createUserWithEmailAndPassword(em, pw);
+        await c.user.updateProfile({ displayName: un });
+      } else await auth.signInWithEmailAndPassword(em, pw);
+      document.getElementById("authModal").classList.add("hidden");
+    } catch (e) { err.textContent = e.message; err.classList.remove("hidden"); }
+  };
 
   document.getElementById("closeProfileBtn").onclick = () => document.getElementById("profileModal").classList.add("hidden");
-
   document.getElementById("saveProfileBtn").onclick = async () => {
-    if (!currentUser) return;
-    const newName = document.getElementById("profUsername").value.trim();
-    const newPass = document.getElementById("profPass").value;
-    const msgBox = document.getElementById("profMsg");
-    msgBox.classList.add("hidden");
+    if (!me) return;
+    const un = document.getElementById("profUsername").value.trim(), pw = document.getElementById("profPass").value;
+    const msg = document.getElementById("profMsg"); msg.classList.add("hidden");
     try {
-      if (newName) await currentUser.updateProfile({ displayName: newName });
-      if (newPass) await currentUser.updatePassword(newPass);
-      msgBox.style.color = "#8ce99a";
-      msgBox.textContent = "Profile updated successfully!";
-      msgBox.classList.remove("hidden");
-      setTimeout(() => location.reload(), 1000);
-    } catch (e) {
-      msgBox.style.color = "#ff7b7b";
-      msgBox.textContent = e.message;
-      msgBox.classList.remove("hidden");
-    }
+      if (un) await me.updateProfile({ displayName: un });
+      if (pw) await me.updatePassword(pw);
+      msg.style.color = "#8ce99a"; msg.textContent = "Saved!"; msg.classList.remove("hidden");
+      setTimeout(() => location.reload(), 800);
+    } catch (e) { msg.style.color = "#ff7b7b"; msg.textContent = e.message; msg.classList.remove("hidden"); }
   };
 
+  const view = v => ["homeCategoriesView", "categoryView", "createView", "threadDetailView"].forEach(id => document.getElementById(id).classList.toggle("hidden", id !== v));
+  document.getElementById("logoHome").onclick = () => { view("homeCategoriesView"); loadData(); };
+  document.getElementById("navForums").onclick = e => { e.preventDefault(); view("homeCategoriesView"); loadData(); };
+  document.getElementById("backHomeBtn").onclick = () => { view("homeCategoriesView"); loadData(); };
+  document.getElementById("navAllTopics").onclick = e => { e.preventDefault(); openCat("ALL"); };
+  document.querySelectorAll(".forum-row[data-cat]").forEach(r => r.onclick = () => openCat(r.dataset.cat));
 
-  document.getElementById("submitAuthBtn").onclick = async () => {
-    const email = document.getElementById("authEmail").value.trim();
-    const pass = document.getElementById("authPass").value;
-    const uname = document.getElementById("regUsername").value.trim();
-    const errBox = document.getElementById("authErrorMsg");
-    errBox.classList.add("hidden");
-    try {
-      if (registerMode) {
-        if (!uname) throw new Error("Please enter your username.");
-        const cred = await auth.createUserWithEmailAndPassword(email, pass);
-        await cred.user.updateProfile({ displayName: uname });
-      } else {
-        await auth.signInWithEmailAndPassword(email, pass);
-      }
-      document.getElementById("authModal").classList.add("hidden");
-    } catch (e) {
-      errBox.textContent = e.message;
-      errBox.classList.remove("hidden");
-    }
+  const openNew = () => {
+    if (!me) return openAuth(false);
+    const s = document.getElementById("topicCategory");
+    s.value = (curCat !== "ALL" && !(curCat === "Announcements" && !isAdmin())) ? curCat : "General";
+    view("createView");
   };
-
-  function switchView(viewId) {
-    ["homeCategoriesView", "categoryView", "createView", "threadDetailView"].forEach(id => {
-      document.getElementById(id).classList.toggle("hidden", id !== viewId);
-    });
-  }
-
-  document.getElementById("logoHome").onclick = () => { switchView("homeCategoriesView"); loadAllData(); };
-  document.getElementById("navForums").onclick = e => { e.preventDefault(); switchView("homeCategoriesView"); loadAllData(); };
-  document.getElementById("backHomeBtn").onclick = () => { switchView("homeCategoriesView"); loadAllData(); };
-  document.getElementById("navAllTopics").onclick = e => { e.preventDefault(); openCategory("ALL"); };
-
-  document.querySelectorAll(".forum-row[data-cat]").forEach(row => {
-    row.onclick = () => openCategory(row.dataset.cat);
-  });
-
-  function openCreateForm() {
-    if (!currentUser) return openModal(false);
-    const sel = document.getElementById("topicCategory");
-    if (activeCategory !== "ALL" && !(activeCategory === "Announcements" && !isAdmin())) {
-      sel.value = activeCategory;
-    } else {
-      sel.value = "General";
-    }
-    switchView("createView");
-  }
-  document.getElementById("quickNewTopicBtn").onclick = openCreateForm;
-  document.getElementById("catNewTopicBtn").onclick = openCreateForm;
-  document.getElementById("cancelCreateBtn").onclick = () => switchView("homeCategoriesView");
+  document.getElementById("quickNewTopicBtn").onclick = openNew;
+  document.getElementById("catNewTopicBtn").onclick = openNew;
+  document.getElementById("cancelCreateBtn").onclick = () => view("homeCategoriesView");
 
   document.getElementById("publishTopicBtn").onclick = async () => {
-    if (!currentUser) return openModal(false);
+    if (!me) return openAuth(false);
     const category = document.getElementById("topicCategory").value;
-    if (category === "Announcements" && !isAdmin()) return alert("Only Admin can post in Announcements!");
-    const title = document.getElementById("topicTitle").value.trim();
-    const content = document.getElementById("topicContent").value.trim();
-    if (!title || !content) return alert("Please enter both title and message.");
-
-    const author = (isAdmin() ? "[ADMIN] " : "") + (currentUser.displayName || currentUser.email.split("@")[0]);
-    await db.collection("threads").add({
-      category,
-      title,
-      content,
-      author,
-      authorUid: currentUser.uid,
-      replyCount: 0,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    document.getElementById("topicTitle").value = "";
-    document.getElementById("topicContent").value = "";
-    await loadAllData();
-    openCategory(category);
+    if (category === "Announcements" && !isAdmin()) return alert("Admin only!");
+    const title = document.getElementById("topicTitle").value.trim(), content = document.getElementById("topicContent").value.trim();
+    if (!title || !content) return alert("Fill title & message");
+    const author = (isAdmin() ? "[ADMIN] " : "") + (me.displayName || me.email.split("@").at(0));
+    await db.collection("threads").add({ category, title, content, author, authorUid: me.uid, replyCount: 0, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    document.getElementById("topicTitle").value = ""; document.getElementById("topicContent").value = "";
+    await loadData(); openCat(category);
   };
 
-  async function loadAllData() {
-    try {
-      const snap = await db.collection("threads").orderBy("createdAt", "desc").get();
-      allThreads = [];
-      snap.forEach(doc => allThreads.push({ id: doc.id, ...doc.data() }));
-
-      const cats = ["Announcements", "General", "Clan & Ally", "Request / Report"];
-      let totalReplies = 0;
-
-      cats.forEach(cat => {
-        const catThreads = allThreads.filter(t => t.category === cat);
-        const repSum = catThreads.reduce((acc, t) => acc + (t.replyCount || 0), 0);
-        totalReplies += repSum;
-
-        const statsEl = document.getElementById("stats-" + cat);
-        if (statsEl) statsEl.innerHTML = "<strong>" + catThreads.length + "</strong> Topics<br>" + repSum + " Replies";
-
-        const lastEl = document.getElementById("last-" + cat);
-        if (lastEl) {
-          if (catThreads.length > 0) {
-            const last = catThreads[0];
-            const dt = last.createdAt && last.createdAt.toDate ? last.createdAt.toDate().toLocaleDateString() : "Today";
-            lastEl.innerHTML = '<span class="row-last-title">' + esc(last.title) + '</span><span class="row-last-meta">By ' + esc(last.author) + ' &bull; ' + dt + '</span>';
-          } else {
-            lastEl.innerHTML = '<span class="row-last-meta">No topics yet</span>';
-          }
-        }
-      });
-
-      const sidebar = document.getElementById("latestSidebarList");
-      sidebar.innerHTML = "";
-      allThreads.slice(0, 6).forEach(t => {
-        const dt = t.createdAt && t.createdAt.toDate ? t.createdAt.toDate().toLocaleDateString() : "Just now";
-        const div = document.createElement("div");
-        div.className = "sidebar-item";
-        div.innerHTML = '<span class="sidebar-title">' + esc(t.title) + '</span><span class="sidebar-meta">' + esc(t.author) + ' &bull; ' + dt + '</span>';
-        div.onclick = () => openThread(t.id);
-        sidebar.appendChild(div);
-      });
-      if (!allThreads.length) sidebar.innerHTML = '<div class="sidebar-item"><span class="sidebar-meta">No topics posted yet.</span></div>';
-
-      document.getElementById("totalTopicsCount").textContent = allThreads.length;
-      document.getElementById("totalRepliesCount").textContent = totalReplies;
-      document.getElementById("latestAuthorName").textContent = allThreads.length ? allThreads[0].author : "-";
-    } catch (err) {
-      document.getElementById("latestSidebarList").innerHTML = '<div class="sidebar-item"><span class="sidebar-meta" style="color:#ff7b7b;">' + esc(err.message) + '</span></div>';
-    }
+  async function loadData() {
+    const snap = await db.collection("threads").orderBy("createdAt", "desc").get();
+    posts = new Array(); snap.forEach(d => posts.push({ id: d.id, ...d.data() }));
+    let repTotal = 0;
+    ["Announcements", "General", "Clan & Ally", "Request / Report"].forEach(c => {
+      const list = posts.filter(t => t.category === c);
+      const reps = list.reduce((a, b) => a + (b.replyCount || 0), 0); repTotal += reps;
+      const st = document.getElementById("stats-" + c), ls = document.getElementById("last-" + c);
+      if (st) st.innerHTML = "<strong>" + list.length + "</strong> Topics<br>" + reps + " Replies";
+      if (ls) ls.innerHTML = list.length ? '<span class="row-last-title">' + esc(list.at(0).title) + '</span><span class="row-last-meta">By ' + esc(list.at(0).author) + '</span>' : '<span class="row-last-meta">No topics yet</span>';
+    });
+    const sb = document.getElementById("latestSidebarList"); sb.innerHTML = "";
+    posts.slice(0, 6).forEach(t => {
+      const div = document.createElement("div"); div.className = "sidebar-item";
+      div.innerHTML = '<span class="sidebar-title">' + esc(t.title) + '</span><span class="sidebar-meta">' + esc(t.author) + '</span>';
+      div.onclick = () => openPost(t.id); sb.appendChild(div);
+    });
+    if (!posts.length) sb.innerHTML = '<div class="sidebar-item"><span class="sidebar-meta">No topics yet.</span></div>';
+    document.getElementById("totalTopicsCount").textContent = posts.length;
+    document.getElementById("totalRepliesCount").textContent = repTotal;
+    document.getElementById("latestAuthorName").textContent = posts.length ? posts.at(0).author : "-";
   }
 
-  function openCategory(cat, searchTerm = "") {
-    activeCategory = cat;
-    switchView("categoryView");
-    document.getElementById("catViewTitle").textContent = searchTerm ? 'Search: "' + searchTerm + '"' : (cat === "ALL" ? "All Topics" : cat);
-    const list = document.getElementById("categoryThreadsList");
-    list.innerHTML = "";
-
-    const filtered = allThreads.filter(t => {
-      const matchCat = cat === "ALL" || t.category === cat;
-      const matchSearch = !searchTerm || t.title.toLowerCase().includes(searchTerm.toLowerCase());
-      return matchCat && matchSearch;
-    });
-
-    if (!filtered.length) {
-      list.innerHTML = '<div class="form-box" style="color:var(--text-muted);">No topics found in this section.</div>';
-      return;
-    }
-
+  function openCat(c, q = "") {
+    curCat = c; view("categoryView");
+    document.getElementById("catViewTitle").textContent = q ? 'Search: "' + q + '"' : (c === "ALL" ? "All Topics" : c);
+    const list = document.getElementById("categoryThreadsList"); list.innerHTML = "";
+    const filtered = posts.filter(t => (c === "ALL" || t.category === c) && (!q || t.title.toLowerCase().includes(q.toLowerCase())));
+    if (!filtered.length) { list.innerHTML = '<div class="form-box" style="color:var(--text-muted);">No topics found.</div>'; return; }
     filtered.forEach(t => {
-      const dt = t.createdAt && t.createdAt.toDate ? t.createdAt.toDate().toLocaleString() : "Just now";
-      const row = document.createElement("div");
-      row.className = "thread-row";
-      row.innerHTML = '<div><div style="color:var(--gold-bright);font-weight:600;font-size:14px;">' + esc(t.title) + '</div><div style="color:var(--text-muted);font-size:11.5px;">By ' + esc(t.author) + ' &bull; ' + dt + '</div></div><div style="display:flex;align-items:center;gap:10px;"><span style="color:var(--text-muted);font-size:12px;">' + (t.replyCount || 0) + ' Replies</span><span class="badge">' + esc(t.category) + '</span></div>';
-      row.onclick = () => openThread(t.id);
-      list.appendChild(row);
+      const r = document.createElement("div"); r.className = "thread-row";
+      r.innerHTML = '<div><div style="color:var(--gold-bright);font-weight:600;">' + esc(t.title) + '</div><div style="color:var(--text-muted);font-size:11px;">By ' + esc(t.author) + '</div></div><div><span style="color:var(--text-muted);font-size:12px;margin-right:8px;">' + (t.replyCount || 0) + ' Replies</span><span class="badge">' + esc(t.category) + '</span></div>';
+      r.onclick = () => openPost(t.id); list.appendChild(r);
     });
   }
 
-  document.getElementById("searchBtn").onclick = () => {
-    const q = document.getElementById("searchInput").value.trim();
-    openCategory("ALL", q);
-  };
+  document.getElementById("searchBtn").onclick = () => openCat("ALL", document.getElementById("searchInput").value.trim());
 
-  async function openThread(id) {
-    activeThreadId = id;
-    switchView("threadDetailView");
+  async function openPost(id) {
+    curId = id; view("threadDetailView");
     const doc = await db.collection("threads").doc(id).get();
-    if (!doc.exists) return switchView("homeCategoriesView");
+    if (!doc.exists) return view("homeCategoriesView");
     const d = doc.data();
-    const dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "Just now";
-
     document.getElementById("detailCat").textContent = d.category;
     document.getElementById("detailTitle").textContent = d.title;
-    document.getElementById("detailMeta").textContent = "Posted by " + d.author + " on " + dt;
+    document.getElementById("detailMeta").textContent = "Posted by " + d.author;
     document.getElementById("detailBody").textContent = d.content;
-
-    const delBtn = document.getElementById("deleteThreadBtn");
-    delBtn.classList.toggle("hidden", !(currentUser && (currentUser.uid === d.authorUid || isAdmin())));
-    delBtn.onclick = async () => {
-      if (confirm("Delete this topic?")) {
-        await db.collection("threads").doc(id).delete();
-        await loadAllData();
-        switchView("homeCategoriesView");
-      }
-    };
-    document.getElementById("backToCatBtn").onclick = () => openCategory(d.category);
-    loadReplies(id);
+    const del = document.getElementById("deleteThreadBtn");
+    del.classList.toggle("hidden", !(me && (me.uid === d.authorUid || isAdmin())));
+    del.onclick = async () => { if (confirm("Delete topic?")) { await db.collection("threads").doc(id).delete(); await loadData(); view("homeCategoriesView"); } };
+    document.getElementById("backToCatBtn").onclick = () => openCat(d.category);
+    loadReps(id);
   }
-
-  async function loadReplies(threadId) {
+  async function loadReps(id) {
     const box = document.getElementById("repliesContainer");
-    box.innerHTML = '<div class="form-box">Loading replies...</div>';
-    const snap = await db.collection("threads").doc(threadId).collection("replies").orderBy("createdAt", "asc").get();
-    box.innerHTML = snap.empty ? '<div class="form-box" style="color:var(--text-muted);">No replies yet.</div>' : "";
+    box.innerHTML = "";
+    const snap = await db.collection("threads").doc(id).collection("replies").orderBy("createdAt", "asc").get();
+    if (snap.empty) {
+      box.innerHTML = '<div class="form-box" style="color:var(--text-muted);">No replies yet.</div>';
+      return;
+    }
     snap.forEach(r => {
       const d = r.data();
-      const dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "Just now";
-      const canDel = currentUser && (currentUser.uid === d.authorUid || isAdmin());
+      const canDel = me && (me.uid === d.authorUid || isAdmin());
       const div = document.createElement("div");
       div.className = "reply-item";
-      const delHtml = canDel ? '<button class="btn btn-danger" style="padding:2px 8px;font-size:10px;">Delete</button>' : '';
-      div.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong style="color:var(--gold-bright);">' + esc(d.author) + ' <span style="color:var(--text-muted);font-weight:400;font-size:11px;">&bull; ' + dt + '</span></strong>' + delHtml + '</div><div style="white-space:pre-wrap;">' + esc(d.content) + '</div>';
+      const delBtn = canDel ? '<button class="btn btn-danger" style="padding:2px 8px;font-size:10px;">Delete</button>' : '';
+      div.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong style="color:var(--gold-bright);">' + esc(d.author) + '</strong>' + delBtn + '</div><div style="white-space:pre-wrap;">' + esc(d.content) + '</div>';
       if (canDel) {
         div.querySelector("button").onclick = async () => {
           if (confirm("Delete reply?")) {
-            await db.collection("threads").doc(threadId).collection("replies").doc(r.id).delete();
-            await db.collection("threads").doc(threadId).update({ replyCount: firebase.firestore.FieldValue.increment(-1) });
-            loadReplies(threadId);
-            loadAllData();
+            await db.collection("threads").doc(id).collection("replies").doc(r.id).delete();
+            await db.collection("threads").doc(id).update({ replyCount: firebase.firestore.FieldValue.increment(-1) });
+            loadReps(id);
+            loadData();
           }
         };
       }
@@ -773,26 +672,25 @@
   }
 
   document.getElementById("postReplyBtn").onclick = async () => {
-    if (!currentUser) return openModal(false);
+    if (!me) return openAuth(false);
     const content = document.getElementById("replyInput").value.trim();
     if (!content) return;
-    const author = (isAdmin() ? "[ADMIN] " : "") + (currentUser.displayName || currentUser.email.split("@")[0]);
-    await db.collection("threads").doc(activeThreadId).collection("replies").add({
+    const author = (isAdmin() ? "[ADMIN] " : "") + (me.displayName || me.email.split("@").at(0));
+    await db.collection("threads").doc(curId).collection("replies").add({
       content,
       author,
-      authorUid: currentUser.uid,
+      authorUid: me.uid,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    await db.collection("threads").doc(activeThreadId).update({
-      replyCount: firebase.firestore.FieldValue.increment(1)
-    });
+    await db.collection("threads").doc(curId).update({ replyCount: firebase.firestore.FieldValue.increment(1) });
     document.getElementById("replyInput").value = "";
-    loadReplies(activeThreadId);
-    loadAllData();
+    loadReps(curId);
+    loadData();
   };
 
-  loadAllData();
+  loadData();
 </script>
 </body>
 </html>
+
 
