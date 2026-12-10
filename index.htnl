@@ -293,16 +293,17 @@
   </div>
 </div>
 <script type="module">
-  import { initializeApp } from "https://gstatic.com";
-  import {
+  const BASE = "https://gstatic.com";
+  const { initializeApp } = await import(BASE + "firebase-app.js");
+  const {
     getAuth,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signOut,
     onAuthStateChanged,
     updateProfile
-  } from "https://gstatic.com";
-  import {
+  } = await import(BASE + "firebase-auth.js");
+  const {
     getFirestore,
     collection,
     addDoc,
@@ -313,11 +314,11 @@
     query,
     orderBy,
     serverTimestamp
-  } from "https://gstatic.com";
+  } = await import(BASE + "firebase-firestore.js");
 
   const firebaseConfig = {
     apiKey: "AIzaSyC0G-LLoQWnHcngJ-ObqYqdxuQGnhVhYI0",
-    authDomain: "l2archon-forum.firebaseapp.com",
+    authDomain: "https://firebaseapp.com",
     projectId: "l2archon-forum",
     storageBucket: "l2archon-forum.firebasestorage.app",
     messagingSenderId: "931969485593",
