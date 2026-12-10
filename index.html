@@ -464,11 +464,12 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
 <script>
   const ADMIN_EMAIL = "l2allstars@hotmail.com";
   const firebaseConfig = {
     apiKey: "AIzaSyC0G-LLoQWnHcngJ-ObqYqdxuQGnhVhYI0",
-    authDomain: "l2archon-forum.firebaseapp.com",
+    authDomain: "l2archon-forum.firebaseapp." + "com",
     projectId: "l2archon-forum",
     storageBucket: "l2archon-forum.firebasestorage.app",
     messagingSenderId: "931969485593",
@@ -486,19 +487,26 @@
   let activeThreadId = null;
   let registerMode = false;
 
-  const isAdmin = () => currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL;
-  const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" }[m]));
+  function isAdmin() {
+    return currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL;
+  }
+
+  function esc(str) {
+    const div = document.createElement("div");
+    div.textContent = str || "";
+    return div.innerHTML;
+  }
 
   auth.onAuthStateChanged(user => {
     currentUser = user;
     const bar = document.getElementById("authBar");
     if (user) {
       const name = user.displayName || user.email.split("@")[0];
-      const badge = isAdmin() ? `<span class="badge">ADMIN</span>` : "";
-      bar.innerHTML = `${badge}<span style="color:var(--gold-bright);font-size:12px;">Welcome, <b>${esc(name)}</b></span><button class="btn" id="btnLogout">Logout</button>`;
+      const badge = isAdmin() ? '<span class="badge">ADMIN</span>' : '';
+      bar.innerHTML = badge + '<span style="color:var(--gold-bright);font-size:12px;">Welcome, <b>' + esc(name) + '</b></span><button class="btn" id="btnLogout">Logout</button>';
       document.getElementById("btnLogout").onclick = () => auth.signOut();
     } else {
-      bar.innerHTML = `<button class="btn" id="btnLogin">Login</button><button class="btn btn-gold" id="btnRegister">Register</button>`;
+      bar.innerHTML = '<button class="btn" id="btnLogin">Login</button><button class="btn btn-gold" id="btnRegister">Register</button>';
       document.getElementById("btnLogin").onclick = () => openModal(false);
       document.getElementById("btnRegister").onclick = () => openModal(true);
     }
@@ -590,54 +598,58 @@
   };
 
   async function loadAllData() {
-    const snap = await db.collection("threads").orderBy("createdAt", "desc").get();
-    allThreads = [];
-    snap.forEach(doc => allThreads.push({ id: doc.id, ...doc.data() }));
+    try {
+      const snap = await db.collection("threads").orderBy("createdAt", "desc").get();
+      allThreads = [];
+      snap.forEach(doc => allThreads.push({ id: doc.id, ...doc.data() }));
 
-    const cats = ["Announcements", "General", "Clan & Ally", "Request / Report"];
-    let totalReplies = 0;
+      const cats = ["Announcements", "General", "Clan & Ally", "Request / Report"];
+      let totalReplies = 0;
 
-    cats.forEach(cat => {
-      const catThreads = allThreads.filter(t => t.category === cat);
-      const repSum = catThreads.reduce((acc, t) => acc + (t.replyCount || 0), 0);
-      totalReplies += repSum;
+      cats.forEach(cat => {
+        const catThreads = allThreads.filter(t => t.category === cat);
+        const repSum = catThreads.reduce((acc, t) => acc + (t.replyCount || 0), 0);
+        totalReplies += repSum;
 
-      const statsEl = document.getElementById("stats-" + cat);
-      if (statsEl) statsEl.innerHTML = `<strong>${catThreads.length}</strong> Topics<br>${repSum} Replies`;
+        const statsEl = document.getElementById("stats-" + cat);
+        if (statsEl) statsEl.innerHTML = "<strong>" + catThreads.length + "</strong> Topics<br>" + repSum + " Replies";
 
-      const lastEl = document.getElementById("last-" + cat);
-      if (lastEl) {
-        if (catThreads.length > 0) {
-          const last = catThreads[0];
-          const dt = last.createdAt && last.createdAt.toDate ? last.createdAt.toDate().toLocaleDateString() : "Today";
-          lastEl.innerHTML = `<span class="row-last-title">${esc(last.title)}</span><span class="row-last-meta">By ${esc(last.author)} &bull; ${dt}</span>`;
-        } else {
-          lastEl.innerHTML = `<span class="row-last-meta">No topics yet</span>`;
+        const lastEl = document.getElementById("last-" + cat);
+        if (lastEl) {
+          if (catThreads.length > 0) {
+            const last = catThreads[0];
+            const dt = last.createdAt && last.createdAt.toDate ? last.createdAt.toDate().toLocaleDateString() : "Today";
+            lastEl.innerHTML = '<span class="row-last-title">' + esc(last.title) + '</span><span class="row-last-meta">By ' + esc(last.author) + ' &bull; ' + dt + '</span>';
+          } else {
+            lastEl.innerHTML = '<span class="row-last-meta">No topics yet</span>';
+          }
         }
-      }
-    });
+      });
 
-    const sidebar = document.getElementById("latestSidebarList");
-    sidebar.innerHTML = "";
-    allThreads.slice(0, 6).forEach(t => {
-      const dt = t.createdAt && t.createdAt.toDate ? t.createdAt.toDate().toLocaleDateString() : "Just now";
-      const div = document.createElement("div");
-      div.className = "sidebar-item";
-      div.innerHTML = `<span class="sidebar-title">${esc(t.title)}</span><span class="sidebar-meta">${esc(t.author)} &bull; ${dt}</span>`;
-      div.onclick = () => openThread(t.id);
-      sidebar.appendChild(div);
-    });
-    if (!allThreads.length) sidebar.innerHTML = `<div class="sidebar-item"><span class="sidebar-meta">No topics posted yet.</span></div>`;
+      const sidebar = document.getElementById("latestSidebarList");
+      sidebar.innerHTML = "";
+      allThreads.slice(0, 6).forEach(t => {
+        const dt = t.createdAt && t.createdAt.toDate ? t.createdAt.toDate().toLocaleDateString() : "Just now";
+        const div = document.createElement("div");
+        div.className = "sidebar-item";
+        div.innerHTML = '<span class="sidebar-title">' + esc(t.title) + '</span><span class="sidebar-meta">' + esc(t.author) + ' &bull; ' + dt + '</span>';
+        div.onclick = () => openThread(t.id);
+        sidebar.appendChild(div);
+      });
+      if (!allThreads.length) sidebar.innerHTML = '<div class="sidebar-item"><span class="sidebar-meta">No topics posted yet.</span></div>';
 
-    document.getElementById("totalTopicsCount").textContent = allThreads.length;
-    document.getElementById("totalRepliesCount").textContent = totalReplies;
-    document.getElementById("latestAuthorName").textContent = allThreads.length ? allThreads[0].author : "-";
+      document.getElementById("totalTopicsCount").textContent = allThreads.length;
+      document.getElementById("totalRepliesCount").textContent = totalReplies;
+      document.getElementById("latestAuthorName").textContent = allThreads.length ? allThreads[0].author : "-";
+    } catch (err) {
+      document.getElementById("latestSidebarList").innerHTML = '<div class="sidebar-item"><span class="sidebar-meta" style="color:#ff7b7b;">' + esc(err.message) + '</span></div>';
+    }
   }
 
   function openCategory(cat, searchTerm = "") {
     activeCategory = cat;
     switchView("categoryView");
-    document.getElementById("catViewTitle").textContent = searchTerm ? `Search: "${searchTerm}"` : (cat === "ALL" ? "All Topics" : cat);
+    document.getElementById("catViewTitle").textContent = searchTerm ? 'Search: "' + searchTerm + '"' : (cat === "ALL" ? "All Topics" : cat);
     const list = document.getElementById("categoryThreadsList");
     list.innerHTML = "";
 
@@ -648,7 +660,7 @@
     });
 
     if (!filtered.length) {
-      list.innerHTML = `<div class="form-box" style="color:var(--text-muted);">No topics found in this section.</div>`;
+      list.innerHTML = '<div class="form-box" style="color:var(--text-muted);">No topics found in this section.</div>';
       return;
     }
 
@@ -656,16 +668,7 @@
       const dt = t.createdAt && t.createdAt.toDate ? t.createdAt.toDate().toLocaleString() : "Just now";
       const row = document.createElement("div");
       row.className = "thread-row";
-      row.innerHTML = `
-        <div>
-          <div style="color:var(--gold-bright);font-weight:600;font-size:14px;">${esc(t.title)}</div>
-          <div style="color:var(--text-muted);font-size:11.5px;">By ${esc(t.author)} &bull; ${dt}</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span style="color:var(--text-muted);font-size:12px;">${t.replyCount || 0} Replies</span>
-          <span class="badge">${esc(t.category)}</span>
-        </div>
-      `;
+      row.innerHTML = '<div><div style="color:var(--gold-bright);font-weight:600;font-size:14px;">' + esc(t.title) + '</div><div style="color:var(--text-muted);font-size:11.5px;">By ' + esc(t.author) + ' &bull; ' + dt + '</div></div><div style="display:flex;align-items:center;gap:10px;"><span style="color:var(--text-muted);font-size:12px;">' + (t.replyCount || 0) + ' Replies</span><span class="badge">' + esc(t.category) + '</span></div>';
       row.onclick = () => openThread(t.id);
       list.appendChild(row);
     });
@@ -679,3 +682,77 @@
   async function openThread(id) {
     activeThreadId = id;
     switchView("threadDetailView");
+    const doc = await db.collection("threads").doc(id).get();
+    if (!doc.exists) return switchView("homeCategoriesView");
+    const d = doc.data();
+    const dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "Just now";
+
+    document.getElementById("detailCat").textContent = d.category;
+    document.getElementById("detailTitle").textContent = d.title;
+    document.getElementById("detailMeta").textContent = "Posted by " + d.author + " on " + dt;
+    document.getElementById("detailBody").textContent = d.content;
+
+    const delBtn = document.getElementById("deleteThreadBtn");
+    delBtn.classList.toggle("hidden", !(currentUser && (currentUser.uid === d.authorUid || isAdmin())));
+    delBtn.onclick = async () => {
+      if (confirm("Delete this topic?")) {
+        await db.collection("threads").doc(id).delete();
+        await loadAllData();
+        switchView("homeCategoriesView");
+      }
+    };
+    document.getElementById("backToCatBtn").onclick = () => openCategory(d.category);
+    loadReplies(id);
+  }
+
+  async function loadReplies(threadId) {
+    const box = document.getElementById("repliesContainer");
+    box.innerHTML = '<div class="form-box">Loading replies...</div>';
+    const snap = await db.collection("threads").doc(threadId).collection("replies").orderBy("createdAt", "asc").get();
+    box.innerHTML = snap.empty ? '<div class="form-box" style="color:var(--text-muted);">No replies yet.</div>' : "";
+    snap.forEach(r => {
+      const d = r.data();
+      const dt = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "Just now";
+      const canDel = currentUser && (currentUser.uid === d.authorUid || isAdmin());
+      const div = document.createElement("div");
+      div.className = "reply-item";
+      const delHtml = canDel ? '<button class="btn btn-danger" style="padding:2px 8px;font-size:10px;">Delete</button>' : '';
+      div.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong style="color:var(--gold-bright);">' + esc(d.author) + ' <span style="color:var(--text-muted);font-weight:400;font-size:11px;">&bull; ' + dt + '</span></strong>' + delHtml + '</div><div style="white-space:pre-wrap;">' + esc(d.content) + '</div>';
+      if (canDel) {
+        div.querySelector("button").onclick = async () => {
+          if (confirm("Delete reply?")) {
+            await db.collection("threads").doc(threadId).collection("replies").doc(r.id).delete();
+            await db.collection("threads").doc(threadId).update({ replyCount: firebase.firestore.FieldValue.increment(-1) });
+            loadReplies(threadId);
+            loadAllData();
+          }
+        };
+      }
+      box.appendChild(div);
+    });
+  }
+
+  document.getElementById("postReplyBtn").onclick = async () => {
+    if (!currentUser) return openModal(false);
+    const content = document.getElementById("replyInput").value.trim();
+    if (!content) return;
+    const author = (isAdmin() ? "[ADMIN] " : "") + (currentUser.displayName || currentUser.email.split("@")[0]);
+    await db.collection("threads").doc(activeThreadId).collection("replies").add({
+      content,
+      author,
+      authorUid: currentUser.uid,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await db.collection("threads").doc(activeThreadId).update({
+      replyCount: firebase.firestore.FieldValue.increment(1)
+    });
+    document.getElementById("replyInput").value = "";
+    loadReplies(activeThreadId);
+    loadAllData();
+  };
+
+  loadAllData();
+</script>
+</body>
+</html>
+
