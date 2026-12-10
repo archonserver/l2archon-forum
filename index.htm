@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L2ARCHON — Lineage 2 Interlude Forum</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0d0a08;
+      --panel-bg: rgba(24, 18, 14, 0.92);
+      --row-bg: rgba(32, 24, 18, 0.85);
+      --row-hover: rgba(48, 35, 25, 0.95);
+      --header-grad: linear-gradient(180deg, #4b311d 0%, #2a1b10 100%);
+      --gold: #e5b869;
+      --gold-bright: #ffd98e;
+      --border-brown: #4a3423;
+      --text-main: #e8dfd5;
+      --text-muted: #9e8c7a;
+      --danger: #d9534f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', Tahoma, sans-serif;
+      background-color: var(--bg-dark);
+      background-image: radial-gradient(circle at 50% 0%, #3d2212 0%, #140e0a 45%, #090706 100%);
+      color: var(--text-main);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    /* Top Bar */
+    .top-nav {
+      background: linear-gradient(180deg, #1f1611 0%, #120c09 100%);
+      border-bottom: 1px solid var(--border-brown);
+      padding: 0 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.7);
+    }
+    .top-nav-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 44px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-menu { display: flex; gap: 4px; }
+    .nav-menu a {
+      color: var(--text-main);
+      text-decoration: none;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 12px 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      transition: 0.2s;
+    }
+    .nav-menu a:hover, .nav-menu a.active {
+      color: var(--gold-bright);
+      background: rgba(229, 184, 105, 0.12);
+      border-bottom: 2px solid var(--gold);
+    }
+    .auth-controls { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
+    .btn {
+      background: linear-gradient(180deg, #3a2719 0%, #24170e 100%);
+      color: var(--gold-bright);
+      border: 1px solid #63452e;
+      padding: 6px 14px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .btn:hover { border-color: var(--gold-bright); filter: brightness(1.15); }
+    .btn-gold {
+      background: linear-gradient(180deg, #d99b38 0%, #996515 100%);
+      color: #120b05;
+      border-color: #f3c677;
+    }
+    .btn-danger { background: #4a1818; border-color: #8c2d2d; color: #ffb3b3; }
+
+    /* Hero Header */
+    .banner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 32px 20px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .logo-box { cursor: pointer; }
+    .logo-sub {
+      font-family: 'Cinzel', serif;
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .logo-title {
+      font-family: 'Cinzel', serif;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      color: var(--gold-bright);
+      text-shadow: 0 3px 18px rgba(0,0,0,0.95);
+      line-height: 1.1;
+    }
+    .search-box {
+      display: flex;
+      background: rgba(15, 11, 8, 0.9);
+      border: 1px solid var(--border-brown);
+      border-radius: 3px;
+      padding: 3px;
+    }
+    .search-box input {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      padding: 6px 10px;
+      width: 210px;
+      outline: none;
+    }
+
+    /* Main 2-Column Layout */
+    .wrapper {
+      max-width: 1140px;
+      margin: 0 auto 40px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .wrapper { grid-template-columns: 1fr; }
+    }
+
+    /* Forum Block */
+    .forum-block {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-brown);
+      border-radius: 4px;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.65);
+      overflow: hidden;
+    }
+    .block-header {
+      background: var(--header-grad);
+      padding: 10px 16px;
+      border-bottom: 1px solid #63452e;
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      letter-spacing: 0.8px;
+    }
+    .forum-row {
+      display: grid;
+      grid-template-columns: 46px 1fr 120px 210px;
+      align-items: center;
+      padding: 14px 16px;
+      background: var(--row-bg);
+      border-bottom: 1px solid rgba(74, 52, 35, 0.45);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .forum-row:last-child { border-bottom: none; }
+    .forum-row:hover { background: var(--row-hover); }
+    @media (max-width: 650px) {
+      .forum-row { grid-template-columns: 40px 1fr; gap: 8px; }
+      .row-stats, .row-last { display: none; }
+    }
+    .row-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #6b4728 0%, #2b1b10 100%);
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-bright);
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .row-info h4 {
+      color: var(--gold-bright);
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .row-info p { color: var(--text-muted); font-size: 12px; }
+    .row-stats {
+      text-align: right;
+      padding-right: 16px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .row-stats strong { color: var(--text-main); }
+    .row-last {
+      border-left: 1px solid rgba(74, 52, 35, 0.5);
+      padding-left: 14px;
+      font-size: 12px;
+      overflow: hidden;
+    }
+    .row-last-title {
+      color: var(--gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+      font-weight: 600;
+    }
+    .row-last-meta { color: var(--text-muted); font-size: 11px; }
+
+    /* Sidebar Latest Topics */
+    .sidebar-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(74, 52, 35, 0.45);
+      background: var(--row-bg);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .sidebar-item:last-child { border-bottom: none; }
+    .sidebar-item:hover { background: var(--row-hover); }
+    .sidebar-title { color: var(--gold-bright); font-weight: 600; font-size: 12.5px; display: block; }
+    .sidebar-meta { color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+
+    /* Thread List & View */
+    .thread-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--row-bg);
+      border-bottom: 1px solid rgba(74, 52, 35, 0.45);
+      cursor: pointer;
+    }
+    .thread-row:hover { background: var(--row-hover); }
+    .badge {
+      background: rgba(229, 184, 105, 0.14);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-family: 'Cinzel', serif;
+    }
+    .form-box { padding: 18px; background: var(--row-bg); }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; color: var(--gold); margin-bottom: 5px; font-size: 12px; }
+    .form-control {
+      width: 100%;
+      background: #0d0907;
+      border: 1px solid var(--border-brown);
+      color: var(--text-main);
+      padding: 9px 11px;
+      border-radius: 3px;
+      font-family: inherit;
+    }
+    .form-control:focus { outline: none; border-color: var(--gold); }
+    .post-content {
+      padding: 18px;
+      background: #120d0a;
+      border: 1px solid rgba(74, 52, 35, 0.5);
+      white-space: pre-wrap;
+      margin-top: 12px;
+      border-radius: 3px;
+      font-size: 13.5px;
+    }
+    .reply-item {
+      padding: 14px 16px;
+      background: var(--row-bg);
+      border-bottom: 1px solid rgba(74, 52, 35, 0.45);
+    }
+
+    /* Footer Stats */
+    .stats-bar {
+      max-width: 1140px;
+      margin: 0 auto 30px;
+      padding: 12px 18px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-brown);
+      border-radius: 4px;
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .stats-bar span strong {
+      background: #2b1c12;
+      border: 1px solid #63452e;
+      color: var(--gold-bright);
+      padding: 2px 7px;
+      border-radius: 3px;
+      margin-right: 5px;
+    }
+    .hidden { display: none !important; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      display: flex; align-items: center; justify-content: center; z-index: 999;
+    }
+    .modal-box {
+      background: #1a120d;
+      border: 1px solid var(--gold);
+      width: 100%;
+      max-width: 390px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-nav">
+  <div class="top-nav-inner">
+    <div class="nav-menu">
+      <a href="https://l2archon.gr">HOME</a>
+      <a href="#" class="active" id="navForums">FORUMS</a>
+      <a href="#" id="navAllTopics">ALL TOPICS</a>
+    </div>
+    <div class="auth-controls" id="authBar"></div>
+  </div>
+</div>
+
+<div class="banner">
+  <div class="logo-box" id="logoHome">
+    <div class="logo-sub">LINEAGE 2 INTERLUDE C6</div>
+    <div class="logo-title">L2ARCHON</div>
+  </div>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Search topics..." />
+    <button class="btn" id="searchBtn">Search</button>
+  </div>
+</div>
+
+<div class="wrapper">
+  <div>
+    <!-- Home Categories View -->
+    <div id="homeCategoriesView">
+      <div class="forum-block">
+        <div class="block-header">
+          <span>Server Information &amp; News</span>
+          <button class="btn btn-gold" id="quickNewTopicBtn">+ New Topic</button>
+        </div>
+        <div class="forum-row" data-cat="Announcements">
+          <div class="row-icon">!</div>
+          <div class="row-info"><h4>Announcements</h4><p>Official server news, updates, events and patch notes.</p></div>
+          <div class="row-stats" id="stats-Announcements"><strong>0</strong> Topics<br>0 Replies</div>
+          <div class="row-last" id="last-Announcements"><span class="row-last-meta">No topics yet</span></div>
+        </div>
+      </div>
+
+      <div class="forum-block">
+        <div class="block-header"><span>L2Archon Community</span></div>
+        <div class="forum-row" data-cat="General">
+          <div class="row-icon">&#9993;</div>
+          <div class="row-info"><h4>General</h4><p>General discussion, server guides, market and PvP talk.</p></div>
+          <div class="row-stats" id="stats-General"><strong>0</strong> Topics<br>0 Replies</div>
+          <div class="row-last" id="last-General"><span class="row-last-meta">No topics yet</span></div>
+        </div>
+        <div class="forum-row" data-cat="Clan & Ally">
+          <div class="row-icon">&#9876;</div>
+          <div class="row-info"><h4>Clan &amp; Ally</h4><p>Clan recruitment, alliances, castle sieges and diplomacy.</p></div>
+          <div class="row-stats" id="stats-Clan & Ally"><strong>0</strong> Topics<br>0 Replies</div>
+          <div class="row-last" id="last-Clan & Ally"><span class="row-last-meta">No topics yet</span></div>
+        </div>
+        <div class="forum-row" data-cat="Request / Report">
+          <div class="row-icon">&#9888;</div>
+          <div class="row-info"><h4>Request / Report</h4><p>Bug reports, player reports, account issues and support.</p></div>
+          <div class="row-stats" id="stats-Request / Report"><strong>0</strong> Topics<br>0 Replies</div>
+          <div class="row-last" id="last-Request / Report"><span class="row-last-meta">No topics yet</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Threads View -->
+    <div id="categoryView" class="forum-block hidden">
+      <div class="block-header">
+        <div><button class="btn" id="backHomeBtn" style="margin-right:8px;">&larr; Forums</button><span id="catViewTitle">Category</span></div>
+        <button class="btn btn-gold" id="catNewTopicBtn">+ New Topic</button>
+      </div>
+      <div id="categoryThreadsList"></div>
+    </div>
+
+    <!-- Create Topic View -->
+    <div id="createView" class="forum-block hidden">
+      <div class="block-header"><span>Create New Topic</span></div>
+      <div class="form-box">
+        <div class="form-group"><label>Select Forum Category</label><select id="topicCategory" class="form-control"><option value="General">General</option><option value="Clan & Ally">Clan &amp; Ally</option><option value="Request / Report">Request / Report</option><option value="Announcements">Announcements</option></select></div>
+        <div class="form-group"><label>Topic Title</label><input type="text" id="topicTitle" class="form-control" /></div>
+        <div class="form-group"><label>Message</label><textarea id="topicContent" rows="6" class="form-control"></textarea></div>
+        <button class="btn btn-gold" id="publishTopicBtn">Publish Topic</button> <button class="btn" id="cancelCreateBtn">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Thread Detail View -->
+    <div id="threadDetailView" class="hidden">
+      <div class="forum-block">
+        <div class="block-header">
+          <div><button class="btn" id="backToCatBtn" style="margin-right:8px;">&larr; Back</button><span class="badge" id="detailCat">Category</span></div>
+          <button class="btn btn-danger hidden" id="deleteThreadBtn">Delete Topic</button>
+        </div>
+        <div class="form-box">
+          <h2 id="detailTitle" style="color:var(--gold-bright);font-family:'Cinzel',serif;"></h2>
+          <div style="color:var(--text-muted);font-size:11.5px;margin-top:4px;" id="detailMeta"></div>
+          <div class="post-content" id="detailBody"></div>
+        </div>
+      </div>
+      <div class="forum-block">
+        <div class="block-header"><span>Replies</span></div>
+        <div id="repliesContainer"></div>
+        <div class="form-box">
+          <div class="form-group"><label>Post a Reply</label><textarea id="replyInput" rows="3" class="form-control"></textarea></div>
+          <button class="btn btn-gold" id="postReplyBtn">Submit Reply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Sidebar -->
+  <div class="forum-block">
+    <div class="block-header"><span>Latest Topics</span></div>
+    <div id="latestSidebarList"><div class="sidebar-item"><span class="sidebar-meta">Loading...</span></div></div>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <span><strong id="totalTopicsCount">0</strong> Total Topics</span>
+  <span><strong id="totalRepliesCount">0</strong> Total Replies</span>
+  <span><strong id="latestAuthorName">-</strong> Latest Poster</span>
+</div>
+
+<div class="modal-bg hidden" id="authModal">
+  <div class="modal-box">
+    <div class="block-header"><span id="modalTitle">Login</span></div>
+    <div class="form-box">
+      <div id="authErrorMsg" class="hidden" style="color:#ff7b7b;margin-bottom:10px;font-size:12px;"></div>
+      <div class="form-group hidden" id="regUserGroup"><label>In-Game Name / Username</label><input type="text" id="regUsername" class="form-control" /></div>
+      <div class="form-group"><label>Email</label><input type="email" id="authEmail" class="form-control" /></div>
+      <div class="form-group"><label>Password</label><input type="password" id="authPass" class="form-control" /></div>
+      <button class="btn btn-gold" id="submitAuthBtn">Confirm</button> <button class="btn" id="closeAuthBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+  
+
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  const ADMIN_EMAIL = "l2allstars@hotmail.com";
+  const firebaseConfig = {
+    apiKey: "AIzaSyC0G-LLoQWnHcngJ-ObqYqdxuQGnhVhYI0",
+    authDomain: "l2archon-forum.firebaseapp.com",
+    projectId: "l2archon-forum",
+    storageBucket: "l2archon-forum.firebasestorage.app",
+    messagingSenderId: "931969485593",
+    appId: "1:931969485593:web:9b95e1427b18fbbfc91388"
+  };
+
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  let currentUser = null;
+  let allThreads = [];
+  let activeCategory = "ALL";
+  let activeThreadId = null;
+  let registerMode = false;
+
+  const isAdmin = () => currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL;
+  const esc = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" }[m]));
+
+  auth.onAuthStateChanged(user => {
+    currentUser = user;
+    const bar = document.getElementById("authBar");
+    if (user) {
+      const name = user.displayName || user.email.split("@")[0];
+      const badge = isAdmin() ? `<span class="badge">ADMIN</span>` : "";
+      bar.innerHTML = `${badge}<span style="color:var(--gold-bright);font-size:12px;">Welcome, <b>${esc(name)}</b></span><button class="btn" id="btnLogout">Logout</button>`;
+      document.getElementById("btnLogout").onclick = () => auth.signOut();
+    } else {
+      bar.innerHTML = `<button class="btn" id="btnLogin">Login</button><button class="btn btn-gold" id="btnRegister">Register</button>`;
+      document.getElementById("btnLogin").onclick = () => openModal(false);
+      document.getElementById("btnRegister").onclick = () => openModal(true);
+    }
+    const annOpt = document.querySelector('#topicCategory option[value="Announcements"]');
+    if (annOpt) annOpt.style.display = isAdmin() ? "block" : "none";
+  });
+
+  function openModal(isReg) {
+    registerMode = isReg;
+    document.getElementById("modalTitle").textContent = isReg ? "Register Account" : "Login";
+    document.getElementById("regUserGroup").classList.toggle("hidden", !isReg);
+    document.getElementById("authErrorMsg").classList.add("hidden");
+    document.getElementById("authModal").classList.remove("hidden");
+  }
+  document.getElementById("closeAuthBtn").onclick = () => document.getElementById("authModal").classList.add("hidden");
+
+  document.getElementById("submitAuthBtn").onclick = async () => {
+    const email = document.getElementById("authEmail").value.trim();
+    const pass = document.getElementById("authPass").value;
+    const uname = document.getElementById("regUsername").value.trim();
+    const errBox = document.getElementById("authErrorMsg");
+    errBox.classList.add("hidden");
+    try {
+      if (registerMode) {
+        if (!uname) throw new Error("Please enter your username.");
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        await cred.user.updateProfile({ displayName: uname });
+      } else {
+        await auth.signInWithEmailAndPassword(email, pass);
+      }
+      document.getElementById("authModal").classList.add("hidden");
+    } catch (e) {
+      errBox.textContent = e.message;
+      errBox.classList.remove("hidden");
+    }
+  };
+
+  function switchView(viewId) {
+    ["homeCategoriesView", "categoryView", "createView", "threadDetailView"].forEach(id => {
+      document.getElementById(id).classList.toggle("hidden", id !== viewId);
+    });
+  }
+
+  document.getElementById("logoHome").onclick = () => { switchView("homeCategoriesView"); loadAllData(); };
+  document.getElementById("navForums").onclick = e => { e.preventDefault(); switchView("homeCategoriesView"); loadAllData(); };
+  document.getElementById("backHomeBtn").onclick = () => { switchView("homeCategoriesView"); loadAllData(); };
+  document.getElementById("navAllTopics").onclick = e => { e.preventDefault(); openCategory("ALL"); };
+
+  document.querySelectorAll(".forum-row[data-cat]").forEach(row => {
+    row.onclick = () => openCategory(row.dataset.cat);
+  });
+
+  function openCreateForm() {
+    if (!currentUser) return openModal(false);
+    const sel = document.getElementById("topicCategory");
+    if (activeCategory !== "ALL" && !(activeCategory === "Announcements" && !isAdmin())) {
+      sel.value = activeCategory;
+    } else {
+      sel.value = "General";
+    }
+    switchView("createView");
+  }
+  document.getElementById("quickNewTopicBtn").onclick = openCreateForm;
+  document.getElementById("catNewTopicBtn").onclick = openCreateForm;
+  document.getElementById("cancelCreateBtn").onclick = () => switchView("homeCategoriesView");
+
+  document.getElementById("publishTopicBtn").onclick = async () => {
+    if (!currentUser) return openModal(false);
+    const category = document.getElementById("topicCategory").value;
+    if (category === "Announcements" && !isAdmin()) return alert("Only Admin can post in Announcements!");
+    const title = document.getElementById("topicTitle").value.trim();
+    const content = document.getElementById("topicContent").value.trim();
+    if (!title || !content) return alert("Please enter both title and message.");
+
+    const author = (isAdmin() ? "[ADMIN] " : "") + (currentUser.displayName || currentUser.email.split("@")[0]);
+    await db.collection("threads").add({
+      category,
+      title,
+      content,
+      author,
+      authorUid: currentUser.uid,
+      replyCount: 0,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    document.getElementById("topicTitle").value = "";
+    document.getElementById("topicContent").value = "";
+    await loadAllData();
+    openCategory(category);
+  };
+
+  async function loadAllData() {
+    const snap = await db.collection("threads").orderBy("createdAt", "desc").get();
+    allThreads = [];
+    snap.forEach(doc => allThreads.push({ id: doc.id, ...doc.data() }));
+
+    const cats = ["Announcements", "General", "Clan & Ally", "Request / Report"];
+    let totalReplies = 0;
+
+    cats.forEach(cat => {
+      const catThreads = allThreads.filter(t => t.category === cat);
+      const repSum = catThreads.reduce((acc, t) => acc + (t.replyCount || 0), 0);
+      totalReplies += repSum;
+
+      const statsEl = document.getElementById("stats-" + cat);
+      if (statsEl) statsEl.innerHTML = `<strong>${catThreads.length}</strong> Topics<br>${repSum} Replies`;
+
+      const lastEl = document.getElementById("last-" + cat);
+      if (lastEl) {
+        if (catThreads.length > 0) {
+          const last = catThreads[0];
+          const dt = last.createdAt && last.createdAt.toDate ? last.createdAt.toDate().toLocaleDateString() : "Today";
+          lastEl.innerHTML = `<span class="row-last-title">${esc(last.title)}</span><span class="row-last-meta">By ${esc(last.author)} &bull; ${dt}</span>`;
+        } else {
+          lastEl.innerHTML = `<span class="row-last-meta">No topics yet</span>`;
+        }
+      }
+    });
+
+    const sidebar = document.getElementById("latestSidebarList");
+    sidebar.innerHTML = "";
+    allThreads.slice(0, 6).forEach(t => {
+      const dt = t.createdAt && t.createdAt.toDate ? t.createdAt.toDate().toLocaleDateString() : "Just now";
+      const div = document.createElement("div");
+      div.className = "sidebar-item";
+      div.innerHTML = `<span class="sidebar-title">${esc(t.title)}</span><span class="sidebar-meta">${esc(t.author)} &bull; ${dt}</span>`;
+      div.onclick = () => openThread(t.id);
+      sidebar.appendChild(div);
+    });
+    if (!allThreads.length) sidebar.innerHTML = `<div class="sidebar-item"><span class="sidebar-meta">No topics posted yet.</span></div>`;
+
+    document.getElementById("totalTopicsCount").textContent = allThreads.length;
+    document.getElementById("totalRepliesCount").textContent = totalReplies;
+    document.getElementById("latestAuthorName").textContent = allThreads.length ? allThreads[0].author : "-";
+  }
+
+  function openCategory(cat, searchTerm = "") {
+    activeCategory = cat;
+    switchView("categoryView");
+    document.getElementById("catViewTitle").textContent = searchTerm ? `Search: "${searchTerm}"` : (cat === "ALL" ? "All Topics" : cat);
+    const list = document.getElementById("categoryThreadsList");
+    list.innerHTML = "";
+
+    const filtered = allThreads.filter(t => {
+      const matchCat = cat === "ALL" || t.category === cat;
+      const matchSearch = !searchTerm || t.title.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchCat && matchSearch;
+    });
+
+    if (!filtered.length) {
+      list.innerHTML = `<div class="form-box" style="color:var(--text-muted);">No topics found in this section.</div>`;
+      return;
+    }
+
+    filtered.forEach(t => {
+      const dt = t.createdAt && t.createdAt.toDate ? t.createdAt.toDate().toLocaleString() : "Just now";
+      const row = document.createElement("div");
+      row.className = "thread-row";
+      row.innerHTML = `
+        <div>
+          <div style="color:var(--gold-bright);font-weight:600;font-size:14px;">${esc(t.title)}</div>
+          <div style="color:var(--text-muted);font-size:11.5px;">By ${esc(t.author)} &bull; ${dt}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="color:var(--text-muted);font-size:12px;">${t.replyCount || 0} Replies</span>
+          <span class="badge">${esc(t.category)}</span>
+        </div>
+      `;
+      row.onclick = () => openThread(t.id);
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById("searchBtn").onclick = () => {
+    const q = document.getElementById("searchInput").value.trim();
+    openCategory("ALL", q);
+  };
+
+  async function openThread(id) {
+    activeThreadId = id;
+    switchView("threadDetailView");
