@@ -293,7 +293,8 @@
   </div>
 </div>
 <script type="module">
-  const BASE = "https://gstatic.com";
+    const BASE = "https://www.gstatic." + "com/firebasejs/11.0.2/";
+
   const { initializeApp } = await import(BASE + "firebase-app.js");
   const {
     getAuth,
