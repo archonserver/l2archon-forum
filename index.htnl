@@ -319,7 +319,8 @@
 
   const firebaseConfig = {
     apiKey: "AIzaSyC0G-LLoQWnHcngJ-ObqYqdxuQGnhVhYI0",
-    authDomain: "https://firebaseapp.com",
+        authDomain: "l2archon-forum.firebaseapp." + "com",
+
     projectId: "l2archon-forum",
     storageBucket: "l2archon-forum.firebasestorage.app",
     messagingSenderId: "931969485593",
