@@ -5,567 +5,206 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>L2Archon — Community Forum</title>
   <style>
-    :root {
-      --bg-main: #0c0e12;
-      --bg-card: #151921;
-      --bg-hover: #1d232e;
-      --gold: #d4af37;
-      --gold-dim: #9c7f22;
-      --text-main: #e6e8ec;
-      --text-muted: #8b949e;
-      --border: #262d3a;
-      --danger: #e05252;
-    }
+    :root { --bg-main: #0c0e12; --bg-card: #151921; --bg-hover: #1d232e; --gold: #d4af37; --gold-dim: #9c7f22; --text-main: #e6e8ec; --text-muted: #8b949e; --border: #262d3a; --danger: #e05252; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background-color: var(--bg-main);
-      color: var(--text-main);
-      line-height: 1.6;
-    }
-    header {
-      background: linear-gradient(180deg, #161b24 0%, #0c0e12 100%);
-      border-bottom: 1px solid var(--gold-dim);
-      padding: 16px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .logo {
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--gold);
-      letter-spacing: 1.5px;
-      cursor: pointer;
-      text-transform: uppercase;
-    }
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg-main); color: var(--text-main); line-height: 1.6; }
+    header { background: #161b24; border-bottom: 1px solid var(--gold-dim); padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 1.5rem; font-weight: 700; color: var(--gold); cursor: pointer; text-transform: uppercase; }
     .logo span { color: var(--text-main); font-weight: 300; }
-    .auth-bar { display: flex; align-items: center; gap: 10px; }
-    .btn {
-      background: #1f2633;
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      padding: 8px 14px;
-      border-radius: 5px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      transition: 0.2s;
-    }
+    .auth-bar { display: flex; gap: 10px; align-items: center; }
+    .btn { background: #1f2633; color: var(--text-main); border: 1px solid var(--border); padding: 8px 14px; border-radius: 5px; cursor: pointer; }
     .btn:hover { border-color: var(--gold); color: var(--gold); }
-    .btn-gold {
-      background: var(--gold);
-      color: #0c0e12;
-      font-weight: 600;
-      border: none;
-    }
-    .btn-gold:hover { background: #e5c14b; color: #0c0e12; }
+    .btn-gold { background: var(--gold); color: #0c0e12; font-weight: 600; border: none; }
     .btn-danger { border-color: var(--danger); color: var(--danger); }
-    .btn-danger:hover { background: var(--danger); color: #fff; }
     .container { max-width: 1050px; margin: 28px auto; padding: 0 16px; }
-    .categories {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .cat-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .cat-card:hover, .cat-card.active {
-      border-color: var(--gold);
-      background: var(--bg-hover);
-    }
+    .categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .cat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; cursor: pointer; }
+    .cat-card:hover, .cat-card.active { border-color: var(--gold); background: var(--bg-hover); }
     .cat-card h3 { color: var(--gold); font-size: 1.05rem; margin-bottom: 4px; }
     .cat-card p { color: var(--text-muted); font-size: 0.85rem; }
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
     .thread-list { display: flex; flex-direction: column; gap: 10px; }
-    .thread-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 14px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      transition: 0.15s;
-    }
+    .thread-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
     .thread-item:hover { border-color: var(--gold-dim); background: var(--bg-hover); }
-    .thread-title { font-size: 1.05rem; font-weight: 600; color: var(--text-main); }
     .thread-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
-    .badge {
-      background: #232a38;
-      color: var(--gold);
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-size: 0.78rem;
-      border: 1px solid var(--gold-dim);
-    }
-    .panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 20px;
-      margin-bottom: 20px;
-    }
+    .badge { background: #232a38; color: var(--gold); padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; border: 1px solid var(--gold-dim); }
+    .panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
     .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 0.9rem; }
-    input, select, textarea {
-      width: 100%;
-      background: #0f1218;
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 10px 12px;
-      border-radius: 5px;
-      font-family: inherit;
-      font-size: 0.95rem;
-    }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
-    .post-body {
-      white-space: pre-wrap;
-      margin: 16px 0;
-      padding: 16px;
-      background: #0f1218;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-    }
-    .reply-card {
-      background: #11151c;
-      border-left: 3px solid var(--gold-dim);
-      padding: 12px 16px;
-      margin-bottom: 10px;
-      border-radius: 4px;
-    }
-    .reply-header {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.85rem;
-      color: var(--gold);
-      margin-bottom: 6px;
-    }
+    .form-group label { display: block; margin-bottom: 6px; color: var(--text-muted); }
+    input, select, textarea { width: 100%; background: #0f1218; border: 1px solid var(--border); color: var(--text-main); padding: 10px; border-radius: 5px; }
+    .post-body { white-space: pre-wrap; margin: 16px 0; padding: 16px; background: #0f1218; border-radius: 6px; border: 1px solid var(--border); }
+    .reply-card { background: #11151c; border-left: 3px solid var(--gold-dim); padding: 12px 16px; margin-bottom: 10px; border-radius: 4px; }
     .hidden { display: none !important; }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
-      display: flex; align-items: center; justify-content: center; z-index: 100;
-    }
-    .modal {
-      background: var(--bg-card);
-      border: 1px solid var(--gold-dim);
-      border-radius: 8px;
-      padding: 24px;
-      width: 100%;
-      max-width: 400px;
-    }
-    .modal h2 { color: var(--gold); margin-bottom: 16px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 100; }
+    .modal { background: var(--bg-card); border: 1px solid var(--gold-dim); border-radius: 8px; padding: 24px; width: 100%; max-width: 400px; }
     .error-msg { color: var(--danger); font-size: 0.85rem; margin-bottom: 10px; }
   </style>
 </head>
 <body>
-
 <header>
   <div class="logo" id="homeBtn">L2Archon <span>Forum</span></div>
-  <div class="auth-bar" id="authBar">
-    <button class="btn" id="openLoginBtn">Login</button>
-    <button class="btn btn-gold" id="openRegisterBtn">Register</button>
-  </div>
+  <div class="auth-bar" id="authBar"></div>
 </header>
-
 <div class="container">
-  <div class="categories" id="categoryGrid">
-    <div class="cat-card active" data-cat="ALL">
-      <h3>All Topics</h3>
-      <p>View all latest discussions across the server.</p>
-    </div>
-    <div class="cat-card" data-cat="Announcements">
-      <h3>Announcements</h3>
-      <p>Official server news, updates, and patch notes.</p>
-    </div>
-    <div class="cat-card" data-cat="General">
-      <h3>General</h3>
-      <p>Community chat, guides, market, and PvP talk.</p>
-    </div>
-    <div class="cat-card" data-cat="Clan & Ally">
-      <h3>Clan &amp; Ally</h3>
-      <p>Clan recruitment, alliances, and siege diplomacy.</p>
-    </div>
-    <div class="cat-card" data-cat="Request / Report">
-      <h3>Request / Report</h3>
-      <p>Bug reports, player reports, and support requests.</p>
-    </div>
+  <div class="categories">
+    <div class="cat-card active" data-cat="ALL"><h3>All Topics</h3><p>All server discussions.</p></div>
+    <div class="cat-card" data-cat="Announcements"><h3>Announcements</h3><p>Server news &amp; updates.</p></div>
+    <div class="cat-card" data-cat="General"><h3>General</h3><p>Community &amp; PvP talk.</p></div>
+    <div class="cat-card" data-cat="Clan & Ally"><h3>Clan &amp; Ally</h3><p>Recruitment &amp; diplomacy.</p></div>
+    <div class="cat-card" data-cat="Request / Report"><h3>Request / Report</h3><p>Bugs, reports &amp; support.</p></div>
   </div>
-
   <div id="boardView">
-    <div class="toolbar">
-      <h2 id="currentCatTitle">All Topics</h2>
-      <button class="btn btn-gold" id="newTopicBtn">+ New Topic</button>
-    </div>
-    <div class="thread-list" id="threadList">
-      <p style="color: var(--text-muted);">Loading topics...</p>
-    </div>
+    <div class="toolbar"><h2 id="currentCatTitle">All Topics</h2><button class="btn btn-gold" id="newTopicBtn">+ New Topic</button></div>
+    <div class="thread-list" id="threadList"></div>
   </div>
-
   <div id="newTopicView" class="panel hidden">
-    <h2 style="color: var(--gold); margin-bottom: 16px;">Create New Topic</h2>
-    <div class="form-group">
-      <label>Category</label>
-      <select id="topicCategory">
-        <option value="General">General</option>
-        <option value="Clan & Ally">Clan &amp; Ally</option>
-        <option value="Request / Report">Request / Report</option>
-        <option value="Announcements">Announcements</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label>Title</label>
-      <input type="text" id="topicTitle" placeholder="Enter topic title..." maxlength="100" />
-    </div>
-    <div class="form-group">
-      <label>Message</label>
-      <textarea id="topicContent" rows="6" placeholder="Write your post here..."></textarea>
-    </div>
-    <div style="display: flex; gap: 10px;">
-      <button class="btn btn-gold" id="submitTopicBtn">Publish Topic</button>
-      <button class="btn" id="cancelTopicBtn">Cancel</button>
-    </div>
+    <h2 style="color:var(--gold);margin-bottom:16px;">Create New Topic</h2>
+    <div class="form-group"><label>Category</label><select id="topicCategory"><option value="General">General</option><option value="Clan & Ally">Clan &amp; Ally</option><option value="Request / Report">Request / Report</option><option value="Announcements">Announcements</option></select></div>
+    <div class="form-group"><label>Title</label><input type="text" id="topicTitle" /></div>
+    <div class="form-group"><label>Message</label><textarea id="topicContent" rows="5"></textarea></div>
+    <button class="btn btn-gold" id="submitTopicBtn">Publish</button> <button class="btn" id="cancelTopicBtn">Cancel</button>
   </div>
-
   <div id="threadView" class="hidden">
-    <button class="btn" id="backToBoardBtn" style="margin-bottom: 14px;">&larr; Back to Forum</button>
+    <button class="btn" id="backToBoardBtn" style="margin-bottom:14px;">&larr; Back</button>
     <div class="panel">
-      <div style="display: flex; justify-content: space-between; align-items: start; gap: 10px;">
-        <div>
-          <span class="badge" id="viewCat">Category</span>
-          <h1 id="viewTitle" style="margin-top: 8px; font-size: 1.4rem;">Topic Title</h1>
-          <div class="thread-meta" id="viewMeta">Posted by Author</div>
-        </div>
-        <button class="btn btn-danger hidden" id="deleteTopicBtn">Delete Topic</button>
-      </div>
+      <div style="display:flex;justify-content:space-between;"><span class="badge" id="viewCat"></span><button class="btn btn-danger hidden" id="deleteTopicBtn">Delete</button></div>
+      <h1 id="viewTitle" style="margin-top:8px;"></h1>
+      <div class="thread-meta" id="viewMeta"></div>
       <div class="post-body" id="viewContent"></div>
     </div>
-
-    <h3 style="margin-bottom: 12px; color: var(--gold);">Replies</h3>
+    <h3 style="margin-bottom:12px;color:var(--gold);">Replies</h3>
     <div id="repliesList"></div>
-
-    <div class="panel" id="replyBox" style="margin-top: 16px;">
-      <div class="form-group">
-        <label>Write a Reply</label>
-        <textarea id="replyContent" rows="3" placeholder="Share your thoughts..."></textarea>
-      </div>
+    <div class="panel" style="margin-top:16px;">
+      <div class="form-group"><label>Reply</label><textarea id="replyContent" rows="3"></textarea></div>
       <button class="btn btn-gold" id="submitReplyBtn">Post Reply</button>
     </div>
   </div>
 </div>
-
 <div class="modal-backdrop hidden" id="authModal">
   <div class="modal">
-    <h2 id="authModalTitle">Login</h2>
+    <h2 id="authModalTitle" style="color:var(--gold);margin-bottom:12px;">Login</h2>
     <div class="error-msg hidden" id="authError"></div>
-    <div class="form-group hidden" id="usernameGroup">
-      <label>In-Game Name / Username</label>
-      <input type="text" id="authUsername" placeholder="e.g. Archon" />
-    </div>
-    <div class="form-group">
-      <label>Email</label>
-      <input type="email" id="authEmail" placeholder="you@example.com" />
-    </div>
-    <div class="form-group">
-      <label>Password</label>
-      <input type="password" id="authPassword" placeholder="Minimum 6 characters" />
-    </div>
-    <div style="display: flex; gap: 10px; margin-top: 16px;">
-      <button class="btn btn-gold" id="authSubmitBtn">Submit</button>
-      <button class="btn" id="closeModalBtn">Close</button>
-    </div>
+    <div class="form-group hidden" id="usernameGroup"><label>Username</label><input type="text" id="authUsername" /></div>
+    <div class="form-group"><label>Email</label><input type="email" id="authEmail" /></div>
+    <div class="form-group"><label>Password</label><input type="password" id="authPassword" /></div>
+    <button class="btn btn-gold" id="authSubmitBtn">Submit</button> <button class="btn" id="closeModalBtn">Close</button>
   </div>
 </div>
 <script type="module">
-    const BASE = "https://www.gstatic." + "com/firebasejs/11.0.2/";
+  const CDN = "https://www.gstatic." + "com/firebasejs/11.0.2/";
+  const { initializeApp } = await import(CDN + "firebase-app.js");
+  const { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } = await import(CDN + "firebase-auth.js");
+  const { getFirestore, collection, addDoc, getDocs, doc, getDoc, deleteDoc, query, orderBy, serverTimestamp } = await import(CDN + "firebase-firestore.js");
 
-  const { initializeApp } = await import(BASE + "firebase-app.js");
-  const {
-    getAuth,
-    createUserWithEmailAndPassword,
-    signInWithEmailAndPassword,
-    signOut,
-    onAuthStateChanged,
-    updateProfile
-  } = await import(BASE + "firebase-auth.js");
-  const {
-    getFirestore,
-    collection,
-    addDoc,
-    getDocs,
-    doc,
-    getDoc,
-    deleteDoc,
-    query,
-    orderBy,
-    serverTimestamp
-  } = await import(BASE + "firebase-firestore.js");
-
-  const firebaseConfig = {
+  const app = initializeApp({
     apiKey: "AIzaSyC0G-LLoQWnHcngJ-ObqYqdxuQGnhVhYI0",
-        authDomain: "l2archon-forum.firebaseapp." + "com",
-
+    authDomain: "l2archon-forum.firebaseapp." + "com",
     projectId: "l2archon-forum",
     storageBucket: "l2archon-forum.firebasestorage.app",
     messagingSenderId: "931969485593",
-    appId: "1:931969485593:web:9b95e1427b18fbbfc91388",
-    measurementId: "G-E01K1626D1"
-  };
+    appId: "1:931969485593:web:9b95e1427b18fbbfc91388"
+  });
+  const auth = getAuth(app), db = getFirestore(app);
+  let currentUser = null, currentCategory = "ALL", currentThreadId = null, isRegister = false;
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getFirestore(app);
-
-  let currentUser = null;
-  let currentCategory = "ALL";
-  let currentThreadId = null;
-  let isRegisterMode = false;
-
-  const authBar = document.getElementById("authBar");
-  const authModal = document.getElementById("authModal");
-  const authError = document.getElementById("authError");
-  const boardView = document.getElementById("boardView");
-  const newTopicView = document.getElementById("newTopicView");
-  const threadView = document.getElementById("threadView");
-  const threadList = document.getElementById("threadList");
-
-  onAuthStateChanged(auth, (user) => {
-    currentUser = user;
-    if (user) {
-      const name = user.displayName || user.email.split("@")[0];
-      authBar.innerHTML = `<span style="color: var(--gold); font-size: 0.9rem;">Welcome, <strong>${escapeHtml(name)}</strong></span> <button class="btn" id="logoutBtn">Logout</button>`;
-      document.getElementById("logoutBtn").onclick = () => signOut(auth);
+  onAuthStateChanged(auth, u => {
+    currentUser = u;
+    const bar = document.getElementById("authBar");
+    if (u) {
+      bar.innerHTML = `<span style="color:var(--gold)">Welcome, <b>${esc(u.displayName || u.email.split("@")[0])}</b></span><button class="btn" id="outBtn">Logout</button>`;
+      document.getElementById("outBtn").onclick = () => signOut(auth);
     } else {
-      authBar.innerHTML = `<button class="btn" id="openLoginBtn">Login</button> <button class="btn btn-gold" id="openRegisterBtn">Register</button>`;
-      document.getElementById("openLoginBtn").onclick = () => openAuthModal(false);
-      document.getElementById("openRegisterBtn").onclick = () => openAuthModal(true);
+      bar.innerHTML = `<button class="btn" id="inBtn">Login</button><button class="btn btn-gold" id="regBtn">Register</button>`;
+      document.getElementById("inBtn").onclick = () => openAuth(false);
+      document.getElementById("regBtn").onclick = () => openAuth(true);
     }
   });
 
-  function openAuthModal(register) {
-    isRegisterMode = register;
-    document.getElementById("authModalTitle").textContent = register ? "Create Account" : "Login";
-    document.getElementById("usernameGroup").classList.toggle("hidden", !register);
-    authError.classList.add("hidden");
-    authModal.classList.remove("hidden");
+  function openAuth(reg) {
+    isRegister = reg;
+    document.getElementById("authModalTitle").textContent = reg ? "Register" : "Login";
+    document.getElementById("usernameGroup").classList.toggle("hidden", !reg);
+    document.getElementById("authError").classList.add("hidden");
+    document.getElementById("authModal").classList.remove("hidden");
   }
-
-  document.getElementById("closeModalBtn").onclick = () => authModal.classList.add("hidden");
-
+  document.getElementById("closeModalBtn").onclick = () => document.getElementById("authModal").classList.add("hidden");
   document.getElementById("authSubmitBtn").onclick = async () => {
-    const email = document.getElementById("authEmail").value.trim();
-    const password = document.getElementById("authPassword").value;
-    const username = document.getElementById("authUsername").value.trim();
-    authError.classList.add("hidden");
-
+    const email = document.getElementById("authEmail").value.trim(), pass = document.getElementById("authPassword").value, user = document.getElementById("authUsername").value.trim();
     try {
-      if (isRegisterMode) {
-        if (!username) throw new Error("Please enter a username.");
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(cred.user, { displayName: username });
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-      }
-      authModal.classList.add("hidden");
-    } catch (err) {
-      authError.textContent = err.message;
-      authError.classList.remove("hidden");
+      if (isRegister) {
+        if (!user) throw new Error("Enter username");
+        const c = await createUserWithEmailAndPassword(auth, email, pass);
+        await updateProfile(c.user, { displayName: user });
+      } else await signInWithEmailAndPassword(auth, email, pass);
+      document.getElementById("authModal").classList.add("hidden");
+    } catch (e) {
+      const err = document.getElementById("authError"); err.textContent = e.message; err.classList.remove("hidden");
     }
   };
 
-  document.querySelectorAll(".cat-card").forEach(card => {
-    card.onclick = () => {
-      document.querySelectorAll(".cat-card").forEach(c => c.classList.remove("active"));
-      card.classList.add("active");
-      currentCategory = card.dataset.cat;
-      document.getElementById("currentCatTitle").textContent =
-        currentCategory === "ALL" ? "All Topics" : currentCategory;
-      showView("board");
-      loadThreads();
-    };
+  const show = v => ["board","new","thread"].forEach(x => document.getElementById(x+"View").classList.toggle("hidden", x !== v));
+  document.querySelectorAll(".cat-card").forEach(c => c.onclick = () => {
+    document.querySelectorAll(".cat-card").forEach(x => x.classList.remove("active")); c.classList.add("active");
+    currentCategory = c.dataset.cat; document.getElementById("currentCatTitle").textContent = currentCategory === "ALL" ? "All Topics" : currentCategory;
+    show("board"); loadThreads();
   });
-
-  document.getElementById("homeBtn").onclick = () => {
-    showView("board");
-    loadThreads();
-  };
-
-  function showView(view) {
-    boardView.classList.toggle("hidden", view !== "board");
-    newTopicView.classList.toggle("hidden", view !== "new");
-    threadView.classList.toggle("hidden", view !== "thread");
-  }
-
-  document.getElementById("newTopicBtn").onclick = () => {
-    if (!currentUser) {
-      openAuthModal(false);
-      return;
-    }
-    if (currentCategory !== "ALL") {
-      document.getElementById("topicCategory").value = currentCategory;
-    }
-    showView("new");
-  };
-
-  document.getElementById("cancelTopicBtn").onclick = () => showView("board");
+  document.getElementById("homeBtn").onclick = () => { show("board"); loadThreads(); };
+  document.getElementById("newTopicBtn").onclick = () => currentUser ? show("new") : openAuth(false);
+  document.getElementById("cancelTopicBtn").onclick = () => show("board");
+  document.getElementById("backToBoardBtn").onclick = () => { show("board"); loadThreads(); };
 
   document.getElementById("submitTopicBtn").onclick = async () => {
-    if (!currentUser) return;
-    const category = document.getElementById("topicCategory").value;
-    const title = document.getElementById("topicTitle").value.trim();
-    const content = document.getElementById("topicContent").value.trim();
-
-    if (!title || !content) {
-      alert("Please fill in both title and message.");
-      return;
-    }
-
-    await addDoc(collection(db, "threads"), {
-      category,
-      title,
-      content,
-      author: currentUser.displayName || currentUser.email.split("@")[0],
-      authorUid: currentUser.uid,
-      createdAt: serverTimestamp()
-    });
-
-    document.getElementById("topicTitle").value = "";
-    document.getElementById("topicContent").value = "";
-    showView("board");
-    loadThreads();
+    const title = document.getElementById("topicTitle").value.trim(), content = document.getElementById("topicContent").value.trim();
+    if (!title || !content) return alert("Fill title and message");
+    await addDoc(collection(db, "threads"), { category: document.getElementById("topicCategory").value, title, content, author: currentUser.displayName || currentUser.email.split("@")[0], authorUid: currentUser.uid, createdAt: serverTimestamp() });
+    document.getElementById("topicTitle").value = ""; document.getElementById("topicContent").value = "";
+    show("board"); loadThreads();
   };
 
   async function loadThreads() {
-    threadList.innerHTML = `<p style="color: var(--text-muted);">Loading topics...</p>`;
-    try {
-      const q = query(collection(db, "threads"), orderBy("createdAt", "desc"));
-      const snapshot = await getDocs(q);
-      threadList.innerHTML = "";
-
-      let count = 0;
-      snapshot.forEach(docSnap => {
-        const data = docSnap.data();
-        if (currentCategory !== "ALL" && data.category !== currentCategory) return;
-        count++;
-
-        const dateStr = data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString() : "Just now";
-        const item = document.createElement("div");
-        item.className = "thread-item";
-        item.innerHTML = `<div><div class="thread-title">${escapeHtml(data.title)}</div><div class="thread-meta">By <strong>${escapeHtml(data.author)}</strong> &bull; ${dateStr}</div></div><span class="badge">${escapeHtml(data.category)}</span>`;
-        item.onclick = () => openThread(docSnap.id);
-        threadList.appendChild(item);
-      });
-
-      if (count === 0) {
-        threadList.innerHTML = `<p style="color: var(--text-muted);">No topics in this category yet. Be the first to post!</p>`;
-      }
-    } catch (err) {
-      threadList.innerHTML = `<p style="color: var(--danger);">Error loading topics: ${escapeHtml(err.message)}</p>`;
-    }
+    const list = document.getElementById("threadList"); list.innerHTML = "Loading...";
+    const snap = await getDocs(query(collection(db, "threads"), orderBy("createdAt", "desc")));
+    list.innerHTML = "";
+    snap.forEach(d => {
+      const data = d.data();
+      if (currentCategory !== "ALL" && data.category !== currentCategory) return;
+      const el = document.createElement("div"); el.className = "thread-item";
+      el.innerHTML = `<div><b>${esc(data.title)}</b><div class="thread-meta">By ${esc(data.author)}</div></div><span class="badge">${esc(data.category)}</span>`;
+      el.onclick = () => openThread(d.id); list.appendChild(el);
+    });
+    if (!list.innerHTML) list.innerHTML = "<p style='color:var(--text-muted)'>No topics yet.</p>";
   }
 
-  async function openThread(threadId) {
-    currentThreadId = threadId;
-    showView("thread");
-
-    const snap = await getDoc(doc(db, "threads", threadId));
-    if (!snap.exists()) {
-      showView("board");
-      return;
-    }
-
-    const data = snap.data();
-    const dateStr = data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString() : "Just now";
-    document.getElementById("viewCat").textContent = data.category;
-    document.getElementById("viewTitle").textContent = data.title;
-    document.getElementById("viewMeta").textContent = `Posted by ${data.author} on ${dateStr}`;
-    document.getElementById("viewContent").textContent = data.content;
-
-    const delBtn = document.getElementById("deleteTopicBtn");
-    if (currentUser && currentUser.uid === data.authorUid) {
-      delBtn.classList.remove("hidden");
-      delBtn.onclick = async () => {
-        if (confirm("Delete this topic?")) {
-          await deleteDoc(doc(db, "threads", threadId));
-          showView("board");
-          loadThreads();
-        }
-      };
-    } else {
-      delBtn.classList.add("hidden");
-    }
-
-    loadReplies(threadId);
+  async function openThread(id) {
+    currentThreadId = id; show("thread");
+    const snap = await getDoc(doc(db, "threads", id)); if (!snap.exists()) return show("board");
+    const d = snap.data();
+    document.getElementById("viewCat").textContent = d.category; document.getElementById("viewTitle").textContent = d.title;
+    document.getElementById("viewMeta").textContent = "By " + d.author; document.getElementById("viewContent").textContent = d.content;
+    const del = document.getElementById("deleteTopicBtn");
+    del.classList.toggle("hidden", !(currentUser && currentUser.uid === d.authorUid));
+    del.onclick = async () => { if (confirm("Delete?")) { await deleteDoc(doc(db, "threads", id)); show("board"); loadThreads(); } };
+    loadReplies(id);
   }
 
-  document.getElementById("backToBoardBtn").onclick = () => {
-    showView("board");
-    loadThreads();
-  };
-
-  async function loadReplies(threadId) {
-    const repliesList = document.getElementById("repliesList");
-    repliesList.innerHTML = `<p style="color: var(--text-muted);">Loading replies...</p>`;
-    const q = query(collection(db, "threads", threadId, "replies"), orderBy("createdAt", "asc"));
-    const snapshot = await getDocs(q);
-    repliesList.innerHTML = "";
-
-    if (snapshot.empty) {
-      repliesList.innerHTML = `<p style="color: var(--text-muted); margin-bottom: 12px;">No replies yet.</p>`;
-      return;
-    }
-
-    snapshot.forEach(rSnap => {
-      const r = rSnap.data();
-      const dateStr = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : "Just now";
-      const div = document.createElement("div");
-      div.className = "reply-card";
-      div.innerHTML = `<div class="reply-header"><strong>${escapeHtml(r.author)}</strong><span style="color: var(--text-muted);">${dateStr}</span></div><div style="white-space: pre-wrap;">${escapeHtml(r.content)}</div>`;
-      repliesList.appendChild(div);
+  async function loadReplies(id) {
+    const list = document.getElementById("repliesList"); list.innerHTML = "Loading...";
+    const snap = await getDocs(query(collection(db, "threads", id, "replies"), orderBy("createdAt", "asc")));
+    list.innerHTML = snap.empty ? "<p style='color:var(--text-muted)'>No replies yet.</p>" : "";
+    snap.forEach(r => {
+      const d = r.data(), div = document.createElement("div"); div.className = "reply-card";
+      div.innerHTML = `<b style="color:var(--gold)">${esc(d.author)}</b><div style="white-space:pre-wrap;margin-top:4px">${esc(d.content)}</div>`;
+      list.appendChild(div);
     });
   }
 
   document.getElementById("submitReplyBtn").onclick = async () => {
-    if (!currentUser) {
-      openAuthModal(false);
-      return;
-    }
-    const content = document.getElementById("replyContent").value.trim();
-    if (!content || !currentThreadId) return;
-
-    await addDoc(collection(db, "threads", currentThreadId, "replies"), {
-      content,
-      author: currentUser.displayName || currentUser.email.split("@")[0],
-      authorUid: currentUser.uid,
-      createdAt: serverTimestamp()
-    });
-
-    document.getElementById("replyContent").value = "";
-    loadReplies(currentThreadId);
+    if (!currentUser) return openAuth(false);
+    const content = document.getElementById("replyContent").value.trim(); if (!content) return;
+    await addDoc(collection(db, "threads", currentThreadId, "replies"), { content, author: currentUser.displayName || currentUser.email.split("@")[0], authorUid: currentUser.uid, createdAt: serverTimestamp() });
+    document.getElementById("replyContent").value = ""; loadReplies(currentThreadId);
   };
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-    }[m]));
-  }
-
   loadThreads();
 </script>
 </body>
